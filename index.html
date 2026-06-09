@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>datanic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --fg:          #0d2a4a;
+  --dim:         #3a6080;
+  --accent:      #c94b1a;
+  --wm-shadow:   0 2px 12px rgba(0,0,0,0.10);
+  --txt-shadow:  0 1px 5px  rgba(0,0,0,0.08);
+}
+
+html, body { width:100%; height:100%; overflow:hidden; }
+
+canvas {
+  position:fixed; inset:0;
+  width:100%; height:100%;
+  pointer-events:none;
+}
+#sky  { z-index:0; }
+#ball { z-index:8; }
+
+/* ── Cursor ── */
+* { cursor:none; }
+.cur {
+  position:fixed; z-index:99; pointer-events:none;
+  width:14px; height:14px;
+  transform:translate(-50%,-50%);
+}
+.cur::before, .cur::after {
+  content:''; position:absolute; background:var(--accent); opacity:.75;
+}
+.cur::before { width:1px; height:100%; left:calc(50% - .5px); top:0; }
+.cur::after  { width:100%; height:1px; top:calc(50% - .5px); left:0; }
+.cur-dot {
+  position:absolute; width:3px; height:3px;
+  background:var(--accent); border-radius:50%;
+  top:50%; left:50%; transform:translate(-50%,-50%);
+}
+@media (hover:none) { .cur{display:none} *{cursor:auto!important} }
+
+/* ── Layout ── */
+main {
+  position:fixed; inset:0; z-index:5;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:clamp(6rem,22vh,14rem) clamp(1.5rem,5vw,3rem) 6rem;
+}
+
+/* ── Wordmark ── */
+.wm-wrap { line-height:1; margin-bottom:clamp(.75rem,2vh,1.4rem); user-select:none; }
+.wm {
+  font-family:'Cormorant Garamond', serif; font-weight:700;
+  font-size:clamp(3.8rem,20vw,15rem); letter-spacing:-.025em;
+  color:var(--fg); display:block; line-height:.9;
+  text-shadow:var(--wm-shadow);
+}
+
+/* ── Tagline ── */
+.tagline {
+  font-family:'IBM Plex Mono', monospace; font-weight:400;
+  font-size:clamp(.72rem,1.5vw,1rem); letter-spacing:.03em;
+  color:var(--fg); text-align:center;
+  margin-bottom:clamp(1.5rem,4vh,3rem);
+  text-shadow:var(--txt-shadow);
+}
+
+/* ── Projects ── */
+.projects {
+  width:100%; max-width:400px;
+  border-top:1px solid rgba(13,42,74,.22);
+  padding-top:clamp(1rem,2.5vh,1.5rem);
+  display:flex; flex-direction:column; gap:.85rem;
+}
+.project {
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:clamp(.58rem,1.05vw,.76rem); letter-spacing:.045em;
+}
+.p-name  { color:var(--fg); font-weight:400; }
+.p-live  { color:var(--accent); font-weight:300;
+           transition:letter-spacing .25s; }
+.p-live:hover { letter-spacing:.18em; }
+.p-build { color:var(--dim); font-weight:300; }
+
+/* ── Day / Night toggle ── */
+.sky-tog {
+  position:fixed; bottom:clamp(3.8rem,7vh,5rem);
+  left:50%; transform:translateX(-50%);
+  z-index:6; display:flex; align-items:center; gap:.8rem;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:clamp(.52rem,.9vw,.66rem); letter-spacing:.1em;
+}
+.tog-btn {
+  background:none; border:none; padding:.15rem 0;
+  font-family:inherit; font-size:inherit; letter-spacing:inherit;
+  color:var(--fg); cursor:none;
+  opacity:.3; transition:opacity .25s;
+}
+.tog-btn.active { opacity:1; }
+.tog-sep { color:var(--dim); }
+
+/* ── Contact ── */
+.contact {
+  position:fixed; bottom:clamp(1.2rem,2.5vh,2rem);
+  left:50%; transform:translateX(-50%);
+  z-index:6; font-family:'IBM Plex Mono', monospace; font-weight:300;
+  font-size:clamp(.52rem,.95vw,.7rem); letter-spacing:.06em;
+  color:var(--dim); text-decoration:none; white-space:nowrap;
+  transition:color .25s;
+}
+.contact:hover { color:var(--fg); }
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+<canvas id="ball"></canvas>
+
+<div class="cur" id="cur"><span class="cur-dot"></span></div>
+
+<main>
+  <div class="wm-wrap"><span class="wm">datanic</span></div>
+  <p class="tagline">Making data p<span id="pop-o">o</span>p for your audience...</p>
+  <div class="projects" id="projects">
+    <div class="project">
+      <span class="p-name">start in shrewsbury</span>
+      <span class="p-live">live</span>
+    </div>
+    <div class="project">
+      <span class="p-name">inward investment tool</span>
+      <span class="p-build">in build</span>
+    </div>
+  </div>
+</main>
+
+<div class="sky-tog">
+  <button id="btn-day"   class="tog-btn active">day</button>
+  <span   class="tog-sep">·</span>
+  <button id="btn-night" class="tog-btn">night</button>
+</div>
+
+<!-- swap for real address when live -->
+<a class="contact" href="mailto:hello@datanicstudio.co.uk">hello@datanicstudio.co.uk</a>
+
+<script>
+// ════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════
+const lerp       = (a,b,t) => a + (b-a)*t;
+const clamp      = (v,lo,hi) => Math.max(lo, Math.min(hi,v));
+const lc         = (a,b,t) => a.map((v,i) => Math.round(lerp(v,b[i],t)));
+const rgb        = a => `rgb(${a.join(',')})`;
+const ss         = (e0,e1,x) => { const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); };
+const easeOut3   = t => 1-Math.pow(1-t,3);
+const easeInOut  = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+
+function hexRgba(hex, a) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+}
+
+// ════════════════════════════════════════════
+//  CANVAS
+// ════════════════════════════════════════════
+const skyC = document.getElementById('sky');
+const balC = document.getElementById('ball');
+const sCtx = skyC.getContext('2d');
+const bCtx = balC.getContext('2d');
+let W=0, H=0;
+
+function resize() {
+  W = skyC.width = balC.width  = window.innerWidth;
+  H = skyC.height= balC.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ════════════════════════════════════════════
+//  CURSOR
+// ════════════════════════════════════════════
+const cur = document.getElementById('cur');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX+'px';
+  cur.style.top  = e.clientY+'px';
+});
+
+// ════════════════════════════════════════════
+//  SKY PALETTE
+// ════════════════════════════════════════════
+const PAL = {
+  day:   { top:[14,90,180],  mid:[59,150,210],  bot:[175,220,245] },
+  dusk:  { top:[18,12,52],   mid:[165,50,22],   bot:[255,155,30]  },
+  night: { top:[2,4,16],     mid:[6,14,35],     bot:[10,22,55]    },
+};
+const TXT = {
+  day:   { fg:[13,42,74],    dim:[58,96,128]   },
+  night: { fg:[226,221,214], dim:[74,71,64]    },
+};
+
+// Pre-computed stars (fractional coords 0-1)
+const STARS = Array.from({length:90}, (_,i) => ({
+  x:    Math.random(),
+  y:    Math.random() * .72,
+  r:    i<5 ? 1.6+Math.random()*.5 : .4+Math.random()*1.0,
+  ph:   Math.random()*Math.PI*2,
+  spd:  .5+Math.random()*1.8,
+}));
+
+// Clouds (fractional x, absolute y fraction, scale, drift speed)
+const CLOUDS = [
+  {x:.12, y:.13, s:1.1,  v:.000028},
+  {x:.58, y:.08, s:.72,  v:.000017},
+  {x:.82, y:.21, s:1.25, v:.000022},
+  {x:.36, y:.31, s:.88,  v:.000036},
+];
+
+// ════════════════════════════════════════════
+//  SKY DRAWING
+// ════════════════════════════════════════════
+function palette(t) {
+  const [a,b,s] = t<=.5
+    ? [PAL.day,  PAL.dusk,  easeInOut(t*2)]
+    : [PAL.dusk, PAL.night, easeInOut((t-.5)*2)];
+  return { top:lc(a.top,b.top,s), mid:lc(a.mid,b.mid,s), bot:lc(a.bot,b.bot,s) };
+}
+
+function drawSky(t, elapsed) {
+  const c = palette(t);
+
+  // Gradient
+  const g = sCtx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,   rgb(c.top));
+  g.addColorStop(.5,  rgb(c.mid));
+  g.addColorStop(1,   rgb(c.bot));
+  sCtx.fillStyle = g;
+  sCtx.fillRect(0,0,W,H);
+
+  // ── Sun ────────────────────────────────────
+  const sunA = 1 - ss(0,.65,t);
+  if (sunA > .01) {
+    const sx = W*.72 + Math.sin(elapsed*.04)*W*.016;
+    const sy = lerp(H*.18, H*1.06, ss(0,.65,t));
+    const sr = lerp(30,50, ss(0,.65,t));
+    const sc = t<.3
+      ? [255,248,200]
+      : lc([255,200,60],[255,70,10], ss(.3,.65,t));
+
+    const gl = sCtx.createRadialGradient(sx,sy,0, sx,sy,sr*3.5);
+    gl.addColorStop(0, `rgba(${sc.join(',')},${(.5*sunA).toFixed(3)})`);
+    gl.addColorStop(1, `rgba(${sc.join(',')},0)`);
+    sCtx.globalAlpha = sunA;
+    sCtx.fillStyle = gl;
+    sCtx.beginPath(); sCtx.arc(sx,sy,sr*3.5,0,Math.PI*2); sCtx.fill();
+    sCtx.beginPath(); sCtx.arc(sx,sy,sr,0,Math.PI*2);
+    sCtx.fillStyle = rgb(sc); sCtx.fill();
+    sCtx.globalAlpha = 1;
+  }
+
+  // ── Moon ───────────────────────────────────
+  const moonA = ss(.45,.72,t);
+  if (moonA > .01) {
+    const mx = W*.22;
+    const my = lerp(H*.96, H*.17, ss(.45,1,t));
+    const mr = 28;
+
+    const mg = sCtx.createRadialGradient(mx,my,0, mx,my,mr*3);
+    mg.addColorStop(0, `rgba(220,215,170,${(.22*moonA).toFixed(3)})`);
+    mg.addColorStop(1, 'rgba(220,215,170,0)');
+    sCtx.globalAlpha = moonA;
+    sCtx.fillStyle = mg;
+    sCtx.beginPath(); sCtx.arc(mx,my,mr*3,0,Math.PI*2); sCtx.fill();
+    sCtx.beginPath(); sCtx.arc(mx,my,mr,0,Math.PI*2);
+    sCtx.fillStyle = '#EDE9CC'; sCtx.fill();
+    // crescent: shadow using current sky top colour
+    sCtx.beginPath(); sCtx.arc(mx+9,my-3, mr*.86, 0, Math.PI*2);
+    sCtx.fillStyle = rgb(c.top); sCtx.fill();
+    sCtx.globalAlpha = 1;
+  }
+
+  // ── Stars ──────────────────────────────────
+  const starA = ss(.52,.88,t);
+  if (starA > .005) {
+    for (const s of STARS) {
+      const tw = .55 + .45*Math.sin(elapsed*s.spd + s.ph);
+      sCtx.beginPath(); sCtx.arc(s.x*W, s.y*H, s.r, 0, Math.PI*2);
+      sCtx.fillStyle = `rgba(255,252,240,${(starA*tw).toFixed(3)})`;
+      sCtx.fill();
+    }
+  }
+
+  // ── Clouds ─────────────────────────────────
+  const cldA = 1 - ss(.72,1,t);
+  if (cldA > .01) {
+    const cr = Math.round(lerp(240, 80, ss(.42,1,t)));
+    const cg = Math.round(lerp(248, 90, ss(.42,1,t)));
+    const cb = Math.round(lerp(255,100, ss(.42,1,t)));
+    sCtx.globalAlpha = cldA * .72;
+    for (const cl of CLOUDS) {
+      cl.x -= cl.v;
+      if (cl.x < -.35) cl.x = 1.15;
+      drawCloud(sCtx, cl.x*W, cl.y*H, cl.s, `rgb(${cr},${cg},${cb})`);
+    }
+    sCtx.globalAlpha = 1;
+  }
+}
+
+function drawCloud(ctx, x, y, s, col) {
+  ctx.fillStyle = col;
+  for (const [dx,dy,r] of [[0,0,28],[30,-10,23],[58,0,28],[25,12,22],[-20,5,18]]) {
+    ctx.beginPath(); ctx.arc(x+dx*s, y+dy*s, r*s, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+// ════════════════════════════════════════════
+//  TEXT / UI COLOR UPDATE  (called each frame)
+// ════════════════════════════════════════════
+const root   = document.documentElement;
+const prjEl  = document.getElementById('projects');
+const togEl  = document.querySelector('.sky-tog');
+
+function updateUI(t) {
+  const fg  = rgb(lc(TXT.day.fg,  TXT.night.fg,  t));
+  const dim = rgb(lc(TXT.day.dim, TXT.night.dim, t));
+  root.style.setProperty('--fg',  fg);
+  root.style.setProperty('--dim', dim);
+
+  // Project divider
+  const bA = lerp(.22,.18,t);
+  prjEl.style.borderTopColor = `rgba(${lc(TXT.day.fg,TXT.night.fg,t).join(',')},${bA.toFixed(3)})`;
+
+  // Text shadow: boost legibility during sunset
+  const boost = ss(.25,.55,t) - ss(.55,.82,t);
+  const wmS   = (.10 + boost*.25).toFixed(3);
+  const txtS  = (.07 + boost*.15).toFixed(3);
+  root.style.setProperty('--wm-shadow',  `0 2px 18px rgba(0,0,0,${wmS})`);
+  root.style.setProperty('--txt-shadow', `0 1px 6px rgba(0,0,0,${txtS})`);
+
+  // Toggle container contrast
+  const tA = t<.5 ? lerp(.12,.06,t*2) : lerp(.06,.14,(t-.5)*2);
+  togEl.style.background   = `rgba(${t<.5?'0,0,0':'255,255,255'},${tA.toFixed(3)})`;
+  togEl.style.borderRadius = '1rem';
+  togEl.style.padding      = '.2rem .6rem';
+}
+
+// ════════════════════════════════════════════
+//  SKY TWEEN
+// ════════════════════════════════════════════
+let skyT=0, twFrom=0, twTo=0, twStart=0, twDur=4.5, tweening=false;
+
+function setSky(target) {
+  if (tweening && twTo===target) return;
+  twFrom=skyT; twTo=target; twStart=performance.now()/1000; tweening=true;
+  document.getElementById('btn-day').classList.toggle('active',   target===0);
+  document.getElementById('btn-night').classList.toggle('active', target===1);
+}
+
+document.getElementById('btn-day')  .addEventListener('click', () => setSky(0));
+document.getElementById('btn-night').addEventListener('click', () => setSky(1));
+
+// ════════════════════════════════════════════
+//  BALLOON
+// ════════════════════════════════════════════
+const BCOLS = ['#E53935','#1E88E5','#FDD835','#43A047','#E91E63','#FB8C00'];
+const CONFETTI = ['#E53935','#1E88E5','#FDD835','#43A047','#E91E63','#FB8C00','#8E24AA','#00ACC1','#FF7043','#FFFFFF'];
+let balloon = null;
+
+function triggerBalloon() {
+  if (balloon && balloon.phase !== 'done') return;
+  const oEl  = document.getElementById('pop-o');
+  if (!oEl) return;
+  const rect = oEl.getBoundingClientRect();
+  if (rect.height < 1) return;
+
+  const bx = rect.left + rect.width  * .5;
+  const by = rect.top  + rect.height * .5;
+  const br = rect.height * .45;
+
+  balloon = {
+    phase:'inflate', elapsed:0,
+    color: BCOLS[Math.floor(Math.random()*BCOLS.length)],
+    sx:bx, sy:by, x:bx, y:by,
+    endY: H * 0.24,
+    r:br, baseR:br, targetR:rect.height*2.2,
+    particles:[],
+  };
+  oEl.style.visibility = 'hidden';
+}
+
+function updateBalloon(dt) {
+  if (!balloon || balloon.phase==='done') return;
+  balloon.elapsed += dt;
+  const e = balloon.elapsed;
+
+  if (balloon.phase==='inflate') {
+    const t=Math.min(e/.65,1);
+    balloon.r = lerp(balloon.baseR, balloon.targetR, easeOut3(t));
+    if (t>=1) { balloon.phase='float'; balloon.elapsed=0; }
+
+  } else if (balloon.phase==='float') {
+    const dur=4.6, t=Math.min(e/dur,1);
+    balloon.y = lerp(balloon.sy, balloon.endY, easeInOut(t));
+    balloon.x = balloon.sx + Math.sin(e*1.05)*20;
+    // gentle breathing + anticipation swell just before the pop
+    const swell = t>0.9 ? ((t-0.9)/0.1) * balloon.targetR*0.14 : 0;
+    balloon.r = balloon.targetR + Math.sin(e*5.2)*2.2 + swell;
+    if (t>=1) {
+      balloon.phase='pop'; balloon.elapsed=0;
+      for (let i=0;i<34;i++) {
+        const a=Math.random()*Math.PI*2;
+        const sp=3+Math.random()*8;
+        balloon.particles.push({
+          x:balloon.x, y:balloon.y,
+          vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-3,
+          size:4+Math.random()*7,
+          color:CONFETTI[Math.floor(Math.random()*CONFETTI.length)],
+          rot:Math.random()*Math.PI*2, vrot:(Math.random()-.5)*.6,
+          rect:Math.random()<.55, alpha:1,
+        });
+      }
+    }
+
+  } else if (balloon.phase==='pop') {
+    const t=e/.9;
+    for (const p of balloon.particles) {
+      p.x+=p.vx; p.y+=p.vy; p.vy+=.32; p.vx*=.97; p.rot+=p.vrot;
+      p.alpha=Math.max(0, 1-t*1.4);
+    }
+    if (t>=1) {
+      balloon.phase='done';
+      document.getElementById('pop-o').style.visibility='visible';
+    }
+  }
+}
+
+function drawBalloon(ctx) {
+  if (!balloon || balloon.phase==='done') return;
+
+  // Pop phase: flash + ring + tumbling confetti
+  if (balloon.phase==='pop') {
+    const t=balloon.elapsed/.9;
+    // brief white flash
+    const flashA=Math.max(0, 1-t*7);
+    if (flashA>0) {
+      ctx.beginPath(); ctx.arc(balloon.x, balloon.y, balloon.targetR*(1+t*.5), 0, Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${(flashA*.7).toFixed(3)})`; ctx.fill();
+    }
+    // expanding shock ring
+    const ringA=Math.max(0, 1-t*2.4);
+    if (ringA>0) {
+      ctx.beginPath();
+      ctx.arc(balloon.x, balloon.y, balloon.targetR*(.6+t*3), 0, Math.PI*2);
+      ctx.strokeStyle=`rgba(255,255,255,${ringA.toFixed(3)})`;
+      ctx.lineWidth=2.5; ctx.stroke();
+    }
+    // confetti
+    for (const p of balloon.particles) {
+      if (p.alpha<=0) continue;
+      ctx.save();
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha=p.alpha; ctx.fillStyle=p.color;
+      if (p.rect) ctx.fillRect(-p.size/2, -p.size/3, p.size, p.size*.66);
+      else { ctx.beginPath(); ctx.arc(0,0,p.size/2,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+    return;
+  }
+
+  const {x,y,r,color,phase}=balloon;
+
+  // Short free-hanging string (dangles from knot, not anchored to text)
+  if (phase==='float') {
+    const e=balloon.elapsed;
+    const topX=x, topY=y+r+3;
+    const len=r*1.15;
+    const botX=topX + Math.sin(e*2.2+1)*7;
+    const botY=topY+len;
+    const cpX =topX + Math.sin(e*2.2)*14;
+    const cpY =topY+len*.5;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(topX, topY);
+    ctx.quadraticCurveTo(cpX, cpY, botX, botY);
+    ctx.strokeStyle='rgba(30,20,20,.42)'; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.restore();
+  }
+
+  // Body
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x,y, r*.82,r, 0, 0, Math.PI*2);
+  ctx.fillStyle=color; ctx.fill();
+
+  // Highlight
+  ctx.beginPath(); ctx.ellipse(x-r*.29, y-r*.33, r*.16, r*.22, -.45, 0, Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.44)'; ctx.fill();
+
+  // Knot
+  ctx.beginPath(); ctx.arc(x, y+r+2, 3, 0, Math.PI*2);
+  ctx.fillStyle=color; ctx.fill();
+  ctx.restore();
+}
+
+// ════════════════════════════════════════════
+//  BALLOON SCHEDULE
+// ════════════════════════════════════════════
+setTimeout(triggerBalloon, 3500);
+setInterval(() => {
+  if (!balloon || balloon.phase==='done') triggerBalloon();
+}, 11000);
+
+// ════════════════════════════════════════════
+//  MAIN LOOP
+// ════════════════════════════════════════════
+let lastTs=0;
+(function loop(ts) {
+  const dt      = Math.min((ts-lastTs)/1000, .05);
+  lastTs        = ts;
+  const elapsed = ts/1000;
+
+  // Sky tween
+  if (tweening) {
+    const prog = clamp((elapsed-twStart)/twDur, 0, 1);
+    skyT = lerp(twFrom, twTo, easeInOut(prog));
+    if (prog>=1) { tweening=false; skyT=twTo; }
+  }
+
+  // Draw sky
+  sCtx.clearRect(0,0,W,H);
+  drawSky(skyT, elapsed);
+  updateUI(skyT);
+
+  // Draw balloon
+  updateBalloon(dt);
+  bCtx.clearRect(0,0,W,H);
+  drawBalloon(bCtx);
+
+  requestAnimationFrame(loop);
+})(0);
+</script>
+</body>
+</html>
