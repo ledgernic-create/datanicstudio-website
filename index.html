@@ -130,16 +130,6 @@ main {
 <main>
   <div class="wm-wrap"><span class="wm">datanic</span></div>
   <p class="tagline">Making data p<span id="pop-o">o</span>p for your audience...</p>
-  <div class="projects" id="projects">
-    <div class="project">
-      <span class="p-name">start in shrewsbury</span>
-      <span class="p-live">live</span>
-    </div>
-    <div class="project">
-      <span class="p-name">inward investment tool</span>
-      <span class="p-build">in build</span>
-    </div>
-  </div>
 </main>
 
 <div class="sky-tog">
@@ -334,8 +324,10 @@ function updateUI(t) {
   root.style.setProperty('--dim', dim);
 
   // Project divider
-  const bA = lerp(.22,.18,t);
-  prjEl.style.borderTopColor = `rgba(${lc(TXT.day.fg,TXT.night.fg,t).join(',')},${bA.toFixed(3)})`;
+  if (prjEl) {
+    const bA = lerp(.22,.18,t);
+    prjEl.style.borderTopColor = `rgba(${lc(TXT.day.fg,TXT.night.fg,t).join(',')},${bA.toFixed(3)})`;
+  }
 
   // Text shadow: boost legibility during sunset
   const boost = ss(.25,.55,t) - ss(.55,.82,t);
