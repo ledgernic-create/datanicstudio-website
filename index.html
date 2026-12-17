@@ -94,7 +94,7 @@ footer b{font:700 28px "Cormorant Garamond",Georgia,serif;display:block;margin-b
  .wwu .four4{grid-template-columns:1fr 1fr}
  .sect-tight{padding-top:24px}
  .spin{--cw:80vw;height:72vw} .cl{font-size:12px;top:-32px} .wis{min-height:300px}
- .frame.f1{height:640px}.frame.f2{height:600px}
+ .frame.f1{height:520px}.frame.f2{height:520px}
  .wkrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  .ph{border-radius:18px;padding:5px}.ph>.phd{padding:14px 8px 8px;border-radius:14px 14px 0 0}.phd h4{font-size:12px}.phd small{font-size:9px}
  .pbd{min-height:110px;padding:7px;gap:5px;border-radius:0 0 14px 14px}.rw{font-size:10px}.chips span,.opts span{font-size:9px;padding:2px 5px}.pbt{font-size:9px;padding:4px 8px}
@@ -859,10 +859,10 @@ addEventListener(&quot;resize&quot;,size);size();show();
  </div>
 </div></section>
  <section class="about" id="about"><div class="inner">
- <h2>Datanic Studio is run by Nic Ledger</h2>
- <p>Nic brings together brand, data, creative thinking and new technology. He helps businesses see their own business, their customers and their sector in new ways, so they stand out.</p>
- <p>As well as working directly with businesses, Nic builds market-ready products for local industry and for organisations that look after a particular place.</p>
- <p>Nic’s philosophy is to be more interesting. It is the idea behind his whole approach.</p>
+ <h2>About</h2>
+ <p>Datanic Studio is run by me, Nic Ledger, from Shrewsbury. I have spent 25 years working in brand, marketing, data and digital.</p>
+ <p>I work with organisations on their own projects, and I build our own products, including Agent Ready, Mini Coach and Start in Shrewsbury.</p>
+ <p>The idea behind all of it is simple: people pay more attention to something when it is about them.</p>
 </div></section>
 
 <section class="contact" id="contact"><div class="inner">
@@ -895,7 +895,7 @@ document.getElementById('prev').onclick=()=>go(-1);document.getElementById('nxt'
 const sp=document.getElementById('spin');let x0=null;sp.addEventListener('pointerdown',e=>{x0=e.clientX;});addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)go(dx<0?1:-1);});
 sp.addEventListener('click',e=>{const c=e.target.closest('.cd');if(!c)return;const n=cds.indexOf(c),k=((cur%3)+3)%3;if(n!==k)go(((n-k)+3)%3===1?1:-1);});
 show();
-function fit(){document.querySelectorAll('.frame').forEach((f,n)=>{if(innerWidth>820&&!f.classList.contains('f1')){f.style.height='';return;}try{const d=f.contentDocument;const w=d&&d.querySelector('.wrap');if(w){const h=Math.ceil(w.getBoundingClientRect().height+8);if(h>parseFloat(getComputedStyle(f).height))f.style.height=h+'px';}}catch(e){}});}
+function fit(){const mob=innerWidth<=820;document.querySelectorAll('.frame').forEach(f=>{if(!mob&&!f.classList.contains('f1')){f.style.height='';return;}try{const d=f.contentDocument;const w=d&&d.querySelector('.wrap');if(w){const h=Math.ceil(w.getBoundingClientRect().height+8);if(mob||h>parseFloat(getComputedStyle(f).height))f.style.height=h+'px';}}catch(e){}});}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.target.dataset.srcdoc){e.target.srcdoc=e.target.dataset.srcdoc;delete e.target.dataset.srcdoc;io.unobserve(e.target);}}),{threshold:.3});document.querySelectorAll('.frame').forEach(f=>io.observe(f));
 document.querySelectorAll('.frame').forEach(f=>f.addEventListener('load',()=>{fit();setTimeout(fit,800);try{const d=f.contentDocument;d.addEventListener('click',()=>setTimeout(fit,600));}catch(e){}}));addEventListener('resize',fit);
 })();
